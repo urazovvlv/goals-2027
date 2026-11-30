@@ -152,7 +152,7 @@ svg text{fill:var(--mut);font-size:10px}
 
 <script>
 'use strict';
-const BUILD = '1.7.0';
+const BUILD = '1.8.0';
 const OWNER_ID = 5020539876; // faqat shu Telegram foydalanuvchisi kira oladi
 const YEAR = 2027;
 const tg = window.Telegram && window.Telegram.WebApp;
@@ -555,7 +555,7 @@ function vReja(st){
   // books
   h+=`<div class="sec-h"><span>📖 Kitoblar</span><span>${st.books}/10</span></div><div class="card">`;
   if(!c.books.length) h+=`<div class="empty">Kitob ro'yxati bo'sh.</div>`;
-  c.books.forEach(b=>{ h+=`<button class="hrow" style="width:100%;text-align:left" data-act="book" data-id="${b.id}"><div class="grow"><div>${b.done?'✓ ':''}${esc(b.t)}</div><div class="xs mut">${b.done?'Tugatildi: '+prettyDate(b.done):'O\'qilmoqda'}</div></div></button>`; });
+  c.books.forEach(b=>{ h+=`<button class="hrow" style="width:100%;text-align:left" data-act="book" data-id="${b.id}"><div class="grow"><div>${b.done?'✓ ':''}${esc(b.t)}</div><div class="xs mut">${b.done?'Tugatildi: '+prettyDate(b.done):'Ro\'yxatda'}</div></div></button>`; });
   h+=`<button class="btn ghost" style="margin-top:8px" data-act="newbook">+ Kitob qo'shish</button></div>`;
   return h;
 }
@@ -642,7 +642,7 @@ function bookSheet(id){
   const c=core(); const b=id?c.books.find(a=>a.id===id):{t:'',done:''};
   openSheet(`<h2>${id?'Kitob':'Yangi kitob'}</h2>
   <div class="field"><label>Nomi</label><input id="bT" value="${esc(b.t)}" placeholder="Kitob nomi va muallifi"></div>
-  ${id?`<button class="btn ${b.done?'ghost':''}" data-act="bdone" data-id="${id}">${b.done?'O\'qilmoqda deb belgilash':'✓ Tugatdim'}</button>`:''}
+  ${id?`<button class="btn ${b.done?'ghost':''}" data-act="bdone" data-id="${id}">${b.done?'Tugatilmagan deb belgilash':'✓ Tugatdim'}</button>`:''}
   <button class="btn ${id?'ghost':''}" data-act="bsave" data-id="${id||''}">Saqlash</button>
   ${id?`<button class="btn danger" data-act="bdel" data-id="${id}">O'chirish</button>`:''}`);
 }
@@ -864,6 +864,7 @@ async function boot(){
   if(!Store.docs.core){ core(); Store.save('core'); }
   // migrate: ensure fields
   const c=core(); c.books=c.books||[]; c.memo=c.memo||{yasin:0,mulk:0,asmo:0}; c.cps=c.cps||[]; c.answers=c.answers||[];
+  if(!c.booksV1){ const L=["Tasodifga aldanganlar — Nassim Taleb", "Muhim yillar (The Defining Decade) — Meg Jey","Defolt sistema", "Giperfokus — Kris Beyli", "Diqqat (Deep Work) — Kal Nyuport", "Orzu qilishni to'xtatib, ishingni qil (So Good They Can't Ignore You) — Kal Nyuport", "Peak Mind — Amishi Ja", "Chempionlar daholigi (The Genius of Athletes) — Noel Brik, Skott Duglas", "A World Without Email — Kal Nyuport", "Jedi yo'li (Путь джедая) — Maksim Dorofeyev", "Jedi texnikalari (Джедайские техники) — Maksim Dorofeyev", "Meta-e'tibor (Attention Span) — Gloriya Mark", "O'g'irlangan fokus (Stolen Focus) — Yoxann Xari", "Oqim (Flow) — Mixay Chiksentmixayi"]; L.forEach(t=>{ if(!c.books.some(b=>b.t===t)) c.books.push({id:uid(),t,done:''}); }); c.booksV1=1; Store.save('core'); }
   showIntro();
   try{ if(inTG) tg.ready(); }catch(e){}
   // refresh "today" when app resumes on a new day
