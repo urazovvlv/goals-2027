@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       kind:
-        description: "morning yoki evening"
+        description: "morning or evening"
         default: "morning"
 
 jobs:

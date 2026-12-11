@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="uz">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>2027 · Maqsadlar</title>
+<title>2027 · Goals</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&display=swap" rel="stylesheet">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -152,8 +152,8 @@ svg text{fill:var(--mut);font-size:10px}
 
 <script>
 'use strict';
-const BUILD = '1.8.0';
-const OWNER_ID = 5020539876; // faqat shu Telegram foydalanuvchisi kira oladi
+const BUILD = '2.0.0';
+const OWNER_ID = 5020539876; // only this Telegram user can open the app
 const YEAR = 2027;
 const tg = window.Telegram && window.Telegram.WebApp;
 const inTG = !!(tg && tg.initData);
@@ -183,12 +183,12 @@ const addDays = (s,n) => { const d=parse(s); d.setDate(d.getDate()+n); return ym
 const daysBetween = (a,b) => Math.round((parse(b)-parse(a))/864e5);
 const uid = () => Math.random().toString(36).slice(2,9);
 const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
-const fmt = n => { n=Number(n)||0; return (Math.round(n*10)/10).toLocaleString('ru-RU').replace(/,/g,'.').replace(/ /g,' '); };
-const OYLAR = ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentyabr','oktyabr','noyabr','dekabr'];
-const OY3 = ['yan','fev','mar','apr','may','iyn','iyl','avg','sen','okt','noy','dek'];
-const HAFTA = ['Yak','Du','Se','Chor','Pay','Ju','Sha'];
-const HAFTA_FULL = ['Yakshanba','Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba'];
-const prettyDate = s => { const d=parse(s); return d.getDate()+'-'+OYLAR[d.getMonth()]+(d.getFullYear()!==YEAR?' '+d.getFullYear():''); };
+const fmt = n => { n=Number(n)||0; return (Math.round(n*10)/10).toLocaleString('en-US'); };
+const OYLAR = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const OY3 = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const HAFTA = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const HAFTA_FULL = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const prettyDate = s => { const d=parse(s); return OYLAR[d.getMonth()]+' '+d.getDate()+(d.getFullYear()!==YEAR?', '+d.getFullYear():''); };
 const haptic = (t='light') => { try{ if(!inTG) return; if(t==='ok') tg.HapticFeedback.notificationOccurred('success'); else if(t==='err') tg.HapticFeedback.notificationOccurred('error'); else if(t==='sel') tg.HapticFeedback.selectionChanged(); else tg.HapticFeedback.impactOccurred(t);}catch(e){} };
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),1800); }
 function confirmBox(msg){ return new Promise(res=>{ if(can('6.2')){ try{ tg.showConfirm(msg,ok=>res(!!ok)); return; }catch(e){} } res(window.confirm(msg)); }); }
@@ -276,69 +276,35 @@ const Store = {
 
 /* ---------- default data ---------- */
 const SECTIONS = [
-  {id:'iymon', name:'Din', ico:'🕌'},
-  {id:'sog', name:"Sog'liq", ico:'💪'},
-  {id:'biznes', name:'Biznes', ico:'🏢'},
-  {id:'moliya', name:'Moliya', ico:'💰'},
-  {id:'rivoj', name:"Ta'lim", ico:'📚'},
-  {id:'oila', name:'Oila', ico:'🏡'},
-  {id:'jamiyat', name:'Jamiyat', ico:'🤝'},
-  {id:'mukofot', name:'Zavq', ico:'🌍'}
+  {id:'iymon', name:'Faith', ico:'🕌'},
+  {id:'sog', name:'Health', ico:'💪'},
+  {id:'biznes', name:'Business', ico:'🏢'},
+  {id:'moliya', name:'Finance', ico:'💰'},
+  {id:'rivoj', name:'Learning', ico:'📚'},
+  {id:'oila', name:'Family', ico:'🏡'},
+  {id:'jamiyat', name:'Community', ico:'🤝'},
+  {id:'mukofot', name:'Joy', ico:'🌍'}
 ];
 const secName = id => (SECTIONS.find(s=>s.id===id)||{name:id}).name;
 const secIco = id => (SECTIONS.find(s=>s.id===id)||{ico:'•'}).ico;
 const AUTO = {
-  namoz5:{label:'5 mahal namoz o\'qilgan kunlar', unit:'kun'},
-  juma:{label:'Juma namozlari', unit:'marta'},
-  gym:{label:'Zal mashg\'ulotlari', unit:'marta'},
-  books:{label:'O\'qilgan kitoblar', unit:'ta'},
-  yasin:{label:'Yosin surasi (yodlangan oyatlar)', unit:'oyat', memo:true},
-  mulk:{label:'Mulk surasi (yodlangan oyatlar)', unit:'oyat', memo:true},
-  asmo:{label:'Allohning 99 ismi (yodlangan)', unit:'ism', memo:true}
+  namoz5:{label:'Days with all 5 prayers', unit:'days'},
+  juma:{label:'Friday prayers', unit:'times'},
+  gym:{label:'Gym sessions', unit:'times'},
+  books:{label:'Books read', unit:'books'},
+  yasin:{label:'Surah Yasin (verses memorized)', unit:'verses', memo:true},
+  mulk:{label:'Surah Al-Mulk (verses memorized)', unit:'verses', memo:true},
+  asmo:{label:'99 Names of Allah (memorized)', unit:'names', memo:true}
 };
 function defaultCore(){
   const G=(sec,title,o)=>Object.assign({id:uid(),sec,title,star:false,type:'bin',done:false,note:''},o);
   const S=(arr)=>arr.map(t=>({t,d:false}));
   return {
     v:1,
-    goals:[
-      G('moliya','Grit orqali oylik sof daromad',{star:true,type:'num',start:0,target:3000,unit:'$',monthly:true,log:[],note:'Taxminan 230–250 o\'quvchi kerak.'}),
-      G('moliya','Grit o\'quv markazini ochish',{star:true,type:'steps',steps:S(['IELTS 7.0+ sertifikati','Ko\'mak bo\'yicha savollarga javob olish','Biznes-reja tayyor','Joy topildi','Ko\'mak arizasi topshirildi','Mablag\' olindi','Markaz ochildi','50 ta o\'quvchi','100 ta o\'quvchi','230 ta o\'quvchi'])}),
-      G('moliya','Targetingdan oylik daromad',{star:true,type:'num',start:0,target:800,unit:'$',monthly:true,log:[]}),
-      G('moliya','Onix avtomashinasi (foizsiz, bo\'lib to\'lash)',{star:true,type:'bin',note:'Grit daromadi barqarorlashgach (okt–noy).'}),
-      G('moliya','Uy uchun jamg\'arma',{star:true,type:'num',start:0,target:5000,unit:'$',log:[],note:'Maqsad summasini o\'zing belgilab qo\'y.'}),
-      G('iymon','200+ kun 5 mahal namoz',{star:true,type:'auto',metric:'namoz5',target:200}),
-      G('iymon','30+ juma namozi',{star:true,type:'auto',metric:'juma',target:30}),
-      G('iymon','Yosin surasini yodlash',{type:'auto',metric:'yasin',target:83}),
-      G('iymon','Mulk surasini yodlash',{type:'auto',metric:'mulk',target:30}),
-      G('iymon','Allohning 99 go\'zal ismini yodlash',{type:'auto',metric:'asmo',target:99}),
-      G('rivoj','IELTS 7.5',{star:true,type:'num',start:6.5,target:7.5,unit:'band',log:[],note:'Imtihon: 10-yanvar.'}),
-      G('rivoj','10+ kitob o\'qish',{star:true,type:'auto',metric:'books',target:10}),
-      G('rivoj','HSK 3 sertifikati',{star:true,type:'steps',steps:S(['HSK 1 so\'zlari (150)','HSK 2 so\'zlari (300)','HSK 3 so\'zlari (600)','Mock test 180+','Ro\'yxatdan o\'tish','Imtihon topshirildi','Sertifikat olindi'])}),
-      G('rivoj','Targeting mentorlik kursi',{type:'bin',note:'Qaysi kurs — aniqlashtir.'}),
-      G('rivoj','Biznes kouching kursi',{type:'bin',note:'Qaysi kurs — aniqlashtir.'}),
-      G('sog','Shifokor ko\'rigi (nafas tizimi)',{star:true,type:'bin',note:'Zalni boshlashdan oldin.'}),
-      G('sog','Vazn: 68 → 78 kg',{star:true,type:'num',start:68,target:78,unit:'kg',weight:true,log:[]}),
-      G('sog','Zal: haftasiga 3–4 marta',{star:true,type:'auto',metric:'gym',target:150}),
-      G('sog','Teri parvarishi tartibi (dermatolog bilan)',{type:'bin'}),
-      G('mukofot','iPhone',{type:'bin',note:'Shart: Grit 100 o\'quvchiga yetganda.'}),
-      G('mukofot','MacBook Air',{type:'bin',note:'Shartini o\'zing yoz.'}),
-      G('mukofot','Whoop braslet',{type:'bin',note:'Shart: 3 oy uzluksiz zal.'}),
-      G('mukofot','Xitoyga sayohat',{type:'bin',note:'Shartini o\'zing yoz.'}),
-      G('mukofot','Dubayga sayohat',{type:'bin',note:'Shart: Grit $3000 ga chiqqanda.'})
-    ],
+    goals:[],
     books:[],
     memo:{yasin:0,mulk:0,asmo:0},
-    cps:[
-      {id:uid(),d:'2027-01-10',t:'IELTS imtihoni',n:'Maqsad 7.0+ (Ko\'mak uchun), ideal 7.5',done:false},
-      {id:uid(),d:'2027-01-31',t:'Ko\'mak: garov, skoring, YaTT/MCHJ savollari aniqlandi',n:'Payariq Yoshlar ishlari agentligi',done:false},
-      {id:uid(),d:'2027-02-28',t:'Bank qarzi yopildi, Ko\'mak arizasi topshirildi',n:'',done:false},
-      {id:uid(),d:'2027-03-31',t:'1-chorak: vazn ~70.5 kg',n:'',done:false},
-      {id:uid(),d:'2027-05-31',t:'Grit ochildi',n:'',done:false},
-      {id:uid(),d:'2027-06-30',t:'2-chorak: vazn ~73 kg, bitiruv',n:'',done:false},
-      {id:uid(),d:'2027-09-30',t:'3-chorak: vazn ~75.5 kg · Moliyaviy tekshiruv: Grit ≥ $2000/oy',n:'Kam bo\'lsa — oktyabrdan oyiga $300–500 jamg\'arish',done:false},
-      {id:uid(),d:'2027-12-31',t:'4-chorak: 78 kg · Grit $3000 · yil yakuni',n:'',done:false}
-    ],
+    cps:[],
     settings:{}
   };
 }
@@ -383,8 +349,8 @@ function goalPct(g, st){
 }
 function goalText(g, st){
   const v=goalVal(g,st);
-  if(g.type==='bin') return g.done?'Bajarildi ✓':'Hali bajarilmagan';
-  if(g.type==='steps') return v+' / '+g.steps.length+' qadam';
+  if(g.type==='bin') return g.done?'Done ✓':'Not done yet';
+  if(g.type==='steps') return v+' / '+g.steps.length+' steps';
   if(g.type==='auto') return fmt(v)+' / '+fmt(g.target)+' '+AUTO[g.metric].unit;
   const u=g.unit||''; const pre=u==='$'?'$':''; const post=u&&u!=='$'?' '+u:'';
   let s=pre+fmt(v)+post+' → '+pre+fmt(g.target)+post;
@@ -403,7 +369,7 @@ const ICONS = {
   reja:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="19" cy="17" r="3"/></svg>',
   gear:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
 };
-const TABS=[['bugun','Bugun'],['maqsad','Maqsadlar'],['raqam','Raqamlar'],['reja','Reja']];
+const TABS=[['bugun','Today'],['maqsad','Goals'],['raqam','Numbers'],['reja','Plan']];
 function renderTabs(){
   $('#tabs').innerHTML=TABS.map(([id,n])=>`<button data-tab="${id}" class="${UI.tab===id?'on':''}">${ICONS[id]}<span>${n}</span></button>`).join('');
 }
@@ -411,9 +377,9 @@ function render(){
   renderTabs();
   const st=yearStats();
   const v={bugun:vBugun,maqsad:vMaqsad,raqam:vRaqam,reja:vReja}[UI.tab](st);
-  const gear = inTG && can('7.0') ? '' : `<button class="icon-btn" data-act="settings" aria-label="Sozlamalar">${ICONS.gear}</button>`;
-  const titles={bugun:'Bugun',maqsad:'Maqsadlar',raqam:'Raqamlar',reja:'Yil rejasi'};
-  $('#app').innerHTML=`<div class="top"><div><h1>${titles[UI.tab]}</h1><div class="sub">2027 · maqsadlar yili</div></div>${gear}</div>`+v;
+  const gear = inTG && can('7.0') ? '' : `<button class="icon-btn" data-act="settings" aria-label="Settings">${ICONS.gear}</button>`;
+  const titles={bugun:'Today',maqsad:'Goals',raqam:'Numbers',reja:'Year plan'};
+  $('#app').innerHTML=`<div class="top"><div><h1>${titles[UI.tab]}</h1><div class="sub">2027 · the year of goals</div></div>${gear}</div>`+v;
   syncBack();
 }
 
@@ -425,34 +391,34 @@ function ringSVG(p){
 function yearHero(st){
   const t=today(); const start=YEAR+'-01-01', end=YEAR+'-12-31';
   let line, sub, yp;
-  if(t<start){ const n=daysBetween(t,start); line=n+' kun'; sub='2027-yilgacha qoldi · tayyorgarlik davri'; yp=0; }
-  else if(t>end){ line='Yil yakunlandi'; sub='Natijalaringni ko\'rib chiq'; yp=100; }
-  else { const n=daysBetween(start,t)+1; const left=daysBetween(t,end); line=n+'-kun'; sub=left+' kun qoldi'; yp=Math.round(n/365*100); }
-  return `<div class="card hero"><div class="row"><div class="grow"><span class="pill">2027-yil</span><div class="big">${line}</div><div class="sm" style="color:#ffb27a">${sub}</div><div class="bar" style="margin-top:10px"><i style="width:${yp}%"></i></div><div class="xs mut" style="margin-top:4px">Yil o'tdi: ${yp}%</div></div><div style="text-align:center">${ringSVG(overall(st))}<div class="xs mut">asosiy maqsadlar</div></div></div></div>`;
+  if(t<start){ const n=daysBetween(t,start); line=n+(n===1?' day':' days'); sub='until 2027 · preparation time'; yp=0; }
+  else if(t>end){ line='Year complete'; sub='Review your results'; yp=100; }
+  else { const n=daysBetween(start,t)+1; const left=daysBetween(t,end); line='Day '+n; sub=left+' days left'; yp=Math.round(n/365*100); }
+  return `<div class="card hero"><div class="row"><div class="grow"><span class="pill">Year 2027</span><div class="big">${line}</div><div class="sm" style="color:#ffb27a">${sub}</div><div class="bar" style="margin-top:10px"><i style="width:${yp}%"></i></div><div class="xs mut" style="margin-top:4px">Year passed: ${yp}%</div></div><div style="text-align:center">${ringSVG(overall(st))}<div class="xs mut">key goals</div></div></div></div>`;
 }
-const PRAY=['Bomdod','Peshin','Asr','Shom','Xufton'];
+const PRAY=['Fajr','Dhuhr','Asr','Maghrib','Isha'];
 function vBugun(st){
   const s=UI.date, d=dayGet(s)||emptyDay(), t=today();
   const dt=parse(s), isFri=dt.getDay()===5;
-  const label = s===t?'Bugun':(s===addDays(t,-1)?'Kecha':HAFTA_FULL[dt.getDay()]);
+  const label = s===t?'Today':(s===addDays(t,-1)?'Yesterday':HAFTA_FULL[dt.getDay()]);
   let h=yearHero(st);
-  h+=`<div class="datenav"><button data-act="dprev" aria-label="Oldingi kun">‹</button><div style="text-align:center"><b>${label}</b><div class="xs mut">${prettyDate(s)}</div></div><button data-act="dnext" ${s>=t?'disabled':''} aria-label="Keyingi kun">›</button></div>`;
+  h+=`<div class="datenav"><button data-act="dprev" aria-label="Previous day">‹</button><div style="text-align:center"><b>${label}</b><div class="xs mut">${prettyDate(s)}</div></div><button data-act="dnext" ${s>=t?'disabled':''} aria-label="Next day">›</button></div>`;
   const cnt=d.p.reduce((a,b)=>a+(b?1:0),0);
-  h+=`<div class="card"><h3>Namoz <small>${cnt}/5</small></h3><div class="pray">${PRAY.map((n,i)=>`<button class="chip ${d.p[i]?'done':''}" data-act="pray" data-i="${i}"><b>${d.p[i]?'✓':'○'}</b>${n}</button>`).join('')}</div>`;
-  if(isFri) h+=`<div style="margin-top:8px"><button class="chip ${d.j?'done':''}" style="width:100%;justify-content:center" data-act="juma">${d.j?'✓ Juma namozi o\'qildi':'🕌 Juma namozi'}</button></div>`;
+  h+=`<div class="card"><h3>Prayers <small>${cnt}/5</small></h3><div class="pray">${PRAY.map((n,i)=>`<button class="chip ${d.p[i]?'done':''}" data-act="pray" data-i="${i}"><b>${d.p[i]?'✓':'○'}</b>${n}</button>`).join('')}</div>`;
+  if(isFri) h+=`<div style="margin-top:8px"><button class="chip ${d.j?'done':''}" style="width:100%;justify-content:center" data-act="juma">${d.j?'✓ Friday prayer done':'🕌 Friday prayer'}</button></div>`;
   h+=`</div>`;
-  const num=(k,lab,unit,step)=>`<div class="hrow"><div><div>${lab}</div><div class="xs mut">${unit}</div></div><div class="stepper"><button data-act="dec" data-k="${k}" data-s="${step}" aria-label="Kamaytirish">−</button><input inputmode="numeric" data-k="${k}" class="dnum" value="${+d[k]||0}"><button data-act="inc" data-k="${k}" data-s="${step}" aria-label="Oshirish">+</button></div></div>`;
-  h+=`<div class="card"><h3>Odatlar</h3>
-    <div class="hrow"><div><div>Zal mashg'uloti</div><div class="xs mut">Yil davomida: ${st.gym}</div></div><button class="toggle ${d.g?'on':''}" data-act="gym" aria-label="Zal"></button></div>
-    ${num('pg','Kitob','sahifa',10)}${num('q',"Qur'on / yodlash",'daqiqa',5)}${num('h','Xitoy tili (HSK)','daqiqa',10)}${num('e','IELTS','daqiqa',15)}
+  const num=(k,lab,unit,step)=>`<div class="hrow"><div><div>${lab}</div><div class="xs mut">${unit}</div></div><div class="stepper"><button data-act="dec" data-k="${k}" data-s="${step}" aria-label="Decrease">−</button><input inputmode="numeric" data-k="${k}" class="dnum" value="${+d[k]||0}"><button data-act="inc" data-k="${k}" data-s="${step}" aria-label="Increase">+</button></div></div>`;
+  h+=`<div class="card"><h3>Habits</h3>
+    <div class="hrow"><div><div>Gym session</div><div class="xs mut">This year: ${st.gym}</div></div><button class="toggle ${d.g?'on':''}" data-act="gym" aria-label="Gym"></button></div>
+    ${num('pg','Reading','pages',10)}${num('q',"Qur'an / memorizing",'minutes',5)}${num('h','Chinese (HSK)','minutes',10)}${num('e','IELTS','minutes',15)}
   </div>`;
   // week
   let w=''; for(let i=6;i>=0;i--){ const ds=addDays(t,-i), dd=dayGet(ds), c=dd?dd.p.reduce((a,b)=>a+(b?1:0),0):0, wd=parse(ds).getDay();
     const bg=c===5?'linear-gradient(180deg,#ff8a3d,#e2500e)':c>0?'rgba(255,106,26,'+(0.12+c*0.1)+')':'';
     w+=`<button data-act="goday" data-d="${ds}"><div class="d">${HAFTA[wd]}</div><div class="c" style="background:${bg};${ds===s?'outline:2px solid var(--acc2)':''}">${c}/5${dd&&dd.g?' 💪':''}</div></button>`; }
-  h+=`<div class="card"><h3>So'nggi 7 kun <small>namoz</small></h3><div class="week">${w}</div></div>`;
+  h+=`<div class="card"><h3>Last 7 days <small>prayers</small></h3><div class="week">${w}</div></div>`;
   const nx=core().cps.filter(c=>!c.done).sort((a,b)=>a.d<b.d?-1:1)[0];
-  if(nx){ const n=daysBetween(t,nx.d); h+=`<button class="card" style="width:100%;text-align:left" data-act="tab" data-t="reja"><div class="xs mut">Keyingi nazorat nuqtasi</div><div style="font-weight:600;margin-top:2px">${esc(nx.t)}</div><div class="sm" style="color:${n<0?'var(--warn)':'var(--acc2)'}">${prettyDate(nx.d)} · ${n<0?Math.abs(n)+' kun o\'tib ketdi':n===0?'bugun':n+' kun qoldi'}</div></button>`; }
+  if(nx){ const n=daysBetween(t,nx.d); h+=`<button class="card" style="width:100%;text-align:left" data-act="tab" data-t="reja"><div class="xs mut">Next checkpoint</div><div style="font-weight:600;margin-top:2px">${esc(nx.t)}</div><div class="sm" style="color:${n<0?'var(--warn)':'var(--acc2)'}">${prettyDate(nx.d)} · ${n<0?Math.abs(n)+' days overdue':n===0?'today':n+' days left'}</div></button>`; }
   return h;
 }
 function goalCard(g, st){
@@ -463,13 +429,13 @@ function imgOf(id){ const d=Store.docs['img_'+id]; return d&&d.data||''; }
 function goalTile(g, st){
   const p=goalPct(g,st), im=imgOf(g.id);
   return `<button class="gtile ${p>=100?'done':''}" data-act="goal" data-id="${g.id}">
-    ${im?`<div class="img" style="background-image:url('${im}')"></div>`:`<div class="noimg"><div>${secIco(g.sec)}<small>+ rasm</small></div></div>`}
+    ${im?`<div class="img" style="background-image:url('${im}')"></div>`:`<div class="noimg"><div>${secIco(g.sec)}<small>+ photo</small></div></div>`}
     <div class="shade"></div>${g.star?'<span class="st star">★</span>':''}<span class="pc">${p}%</span>
     <div class="info"><div class="tt">${esc(g.title)}</div><div class="bar ${p>=100?'ok':''}"><i style="width:${p}%"></i></div></div></button>`;
 }
 function vMaqsad(st){
   const c=core(); const f=UI.filter;
-  const filters=[['star','★ Asosiy'],['all','Hammasi']].concat(SECTIONS.map(s=>[s.id,s.ico+' '+s.name]));
+  const filters=[['star','★ Key'],['all','All']].concat(SECTIONS.map(s=>[s.id,s.ico+' '+s.name]));
   let h=`<div class="chips" style="flex-wrap:nowrap;overflow-x:auto;margin:0 -14px 6px;padding:0 14px 6px">${filters.map(([id,n])=>`<button class="chip ${f===id?'on':''}" style="white-space:nowrap" data-act="filter" data-f="${id}">${n}</button>`).join('')}</div>`;
   const list = f==='star'?c.goals.filter(g=>g.star):f==='all'?c.goals:c.goals.filter(g=>g.sec===f);
   const secs = (f==='star'||f==='all')?SECTIONS.map(s=>s.id):[f];
@@ -478,11 +444,11 @@ function vMaqsad(st){
     const gs=list.filter(g=>g.sec===sid); if(!gs.length && !(f===sid)) return;
     const done=gs.filter(g=>goalPct(g,st)>=100).length;
     h+=`<div class="sec-h"><span>${secIco(sid)} ${secName(sid)}</span><span>${done}/${gs.length}</span></div>`;
-    if(!gs.length){ h+=`<div class="card empty">Bu bo'limda hali maqsad yo'q.<br><button class="btn" data-act="newgoal" data-sec="${sid}">+ Maqsad qo'shish</button></div>`; return; }
+    if(!gs.length){ h+=`<div class="card empty">No goals in this category yet.<br><button class="btn" data-act="newgoal" data-sec="${sid}">+ Add a goal</button></div>`; return; }
     any=true; h+=`<div class="ggrid">${gs.map(g=>goalTile(g,st)).join('')}</div>`;
   });
-  if(!any && f!=='all' && !SECTIONS.find(s=>s.id===f)) h+=`<div class="card empty">Asosiy maqsadlar yo'q. Maqsadni ochib ★ belgisini qo'y.</div>`;
-  h+=`<button class="btn" style="margin-top:6px" data-act="newgoal" data-sec="${SECTIONS.find(s=>s.id===f)?f:'moliya'}">+ Yangi maqsad</button>`;
+  if(!any && f!=='all' && !SECTIONS.find(s=>s.id===f)) h+=`<div class="card empty">No key goals yet. Open a goal and turn on ★.</div>`;
+  h+=`<button class="btn" style="margin-top:6px" data-act="newgoal" data-sec="${SECTIONS.find(s=>s.id===f)?f:'moliya'}">+ New goal</button>`;
   return h;
 }
 function lineChart(points, plan, opts){
@@ -497,7 +463,7 @@ function lineChart(points, plan, opts){
   [0,3,6,9].forEach(m=>{ g+=`<text x="${X(m/12)}" y="${H-6}">${OY3[m]}</text>`; });
   if(plan.length) g+=`<polyline fill="none" stroke="#7d6a5e" stroke-dasharray="4 4" stroke-width="1.5" points="${plan.map(p=>X(p.x)+','+Y(p.y)).join(' ')}"/>`;
   if(points.length){ g+=`<polyline fill="none" stroke="#ff8a3d" stroke-width="2.5" style="filter:drop-shadow(0 0 4px rgba(255,106,26,.8))" stroke-linejoin="round" points="${points.map(p=>X(p.x)+','+Y(p.y)).join(' ')}"/>`; points.forEach(p=>{ g+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="3.5" fill="#ffb27a"/>`; }); }
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(opts.label||'grafik')}">${g}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(opts.label||'chart')}">${g}</svg>`;
 }
 const yearFrac = s => clamp(daysBetween(YEAR+'-01-01',s)/365,0,1);
 function vRaqam(st){
@@ -508,10 +474,10 @@ function vRaqam(st){
     const pre=(wg.log||[]).filter(l=>l.d<YEAR+'-01-01');
     const last=(wg.log||[]).slice(-1)[0];
     const planNow = +wg.start + (wg.target-wg.start)*yearFrac(today());
-    h+=`<div class="card"><h3>Vazn <small>${last?fmt(last.v)+' kg':'—'}</small></h3>${lineChart(pts,[{x:0,y:+wg.start},{x:1,y:+wg.target}],{label:'Vazn grafigi',min:+wg.start-1,max:+wg.target+1})}
-      <div class="legend"><span><i style="background:#ff8a3d"></i>Haqiqiy</span><span><i style="background:#7d6a5e"></i>Reja (${fmt(wg.start)}→${fmt(wg.target)})</span></div>
-      ${today()>=YEAR+'-01-01'?`<div class="sm mut" style="margin-top:6px">Bugungi reja: ~${fmt(planNow)} kg${last?` · farq: ${(last.v-planNow>=0?'+':'')}${fmt(last.v-planNow)} kg`:''}</div>`:pre.length?`<div class="sm mut" style="margin-top:6px">2027 gacha yozuvlar: ${pre.length} ta</div>`:''}
-      <button class="btn" style="margin-top:10px" data-act="goal" data-id="${wg.id}">+ Vaznni yozish</button></div>`;
+    h+=`<div class="card"><h3>Weight <small>${last?fmt(last.v)+' kg':'—'}</small></h3>${lineChart(pts,[{x:0,y:+wg.start},{x:1,y:+wg.target}],{label:'Weight chart',min:+wg.start-1,max:+wg.target+1})}
+      <div class="legend"><span><i style="background:#ff8a3d"></i>Actual</span><span><i style="background:#7d6a5e"></i>Plan (${fmt(wg.start)}→${fmt(wg.target)})</span></div>
+      ${today()>=YEAR+'-01-01'?`<div class="sm mut" style="margin-top:6px">Today's plan: ~${fmt(planNow)} kg${last?` · difference: ${(last.v-planNow>=0?'+':'')}${fmt(last.v-planNow)} kg`:''}</div>`:pre.length?`<div class="sm mut" style="margin-top:6px">Entries before 2027: ${pre.length}</div>`:''}
+      <button class="btn" style="margin-top:10px" data-act="goal" data-id="${wg.id}">+ Log weight</button></div>`;
   }
   // income
   const mg=c.goals.filter(g=>g.monthly);
@@ -524,39 +490,39 @@ function vRaqam(st){
     rows.forEach(r=>{ let y0=H-B; r.vals.forEach((v,i)=>{ const hh=v/mx*(H-T-B); if(hh>0){ g+=`<rect x="${L+r.m*bw+3}" y="${y0-hh}" width="${bw-6}" height="${hh}" rx="3" fill="${cols[i%3]}"/>`; y0-=hh; } }); g+=`<text x="${L+r.m*bw+bw/2}" y="${H-6}" text-anchor="middle">${OY3[r.m].slice(0,2)}</text>`; });
     const ty=T+(1-tgt/mx)*(H-T-B); g+=`<line x1="${L}" x2="${W-4}" y1="${ty}" y2="${ty}" stroke="#7d6a5e" stroke-dasharray="4 4"/>`;
     const lastTot=[...rows].reverse().find(r=>r.tot>0);
-    h+=`<div class="card"><h3>Oylik daromad <small>${lastTot?'$'+fmt(lastTot.tot)+' · '+OYLAR[lastTot.m]:'hali yozilmagan'}</small></h3><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Daromad grafigi">${g}</svg>
-      <div class="legend">${mg.map((x,i)=>`<span><i style="background:${cols[i%3]}"></i>${esc(x.title.replace(/oylik|orqali|daromad/gi,'').trim()||x.title)}</span>`).join('')}<span><i style="background:#7d6a5e"></i>Maqsad $${fmt(tgt)}</span></div>
-      <div class="chips" style="margin-top:10px">${mg.map(x=>`<button class="chip" data-act="goal" data-id="${x.id}">+ ${esc(x.title.split(' ')[0])}</button>`).join('')}</div></div>`;
+    h+=`<div class="card"><h3>Monthly income <small>${lastTot?'$'+fmt(lastTot.tot)+' · '+OYLAR[lastTot.m]:'nothing logged yet'}</small></h3><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Income chart">${g}</svg>
+      <div class="legend">${mg.map((x,i)=>`<span><i style="background:${cols[i%3]}"></i>${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(x.title.replace(/monthly|income|from|\$[\d,]+/gi,'').trim()||x.title))}</span>`).join('')}<span><i style="background:#7d6a5e"></i>Target $${fmt(tgt)}</span></div>
+      <div class="chips" style="margin-top:10px">${mg.map(x=>`<button class="chip" data-act="goal" data-id="${x.id}">+ ${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(x.title.replace(/.*from /i,'').split(' ')[0]))}</button>`).join('')}</div></div>`;
   }
   // savings & other numeric
   const others=c.goals.filter(g=>g.type==='num'&&!g.weight&&!g.monthly);
-  if(others.length) h+=`<div class="card"><h3>Boshqa raqamlar</h3>${others.map(g=>{const p=goalPct(g,st);return `<button class="hrow" style="width:100%;text-align:left" data-act="goal" data-id="${g.id}"><div class="grow"><div>${esc(g.title)}</div><div class="xs mut">${esc(goalText(g,st))}</div><div class="bar" style="margin-top:6px"><i style="width:${p}%"></i></div></div><div class="sm" style="margin-left:10px">${p}%</div></button>`;}).join('')}</div>`;
+  if(others.length) h+=`<div class="card"><h3>Other numbers</h3>${others.map(g=>{const p=goalPct(g,st);return `<button class="hrow" style="width:100%;text-align:left" data-act="goal" data-id="${g.id}"><div class="grow"><div>${esc(g.title)}</div><div class="xs mut">${esc(goalText(g,st))}</div><div class="bar" style="margin-top:6px"><i style="width:${p}%"></i></div></div><div class="sm" style="margin-left:10px">${p}%</div></button>`;}).join('')}</div>`;
   // year stats
-  h+=`<div class="card"><h3>2027 statistikasi</h3><div class="stat">
-    <div><b>${st.namoz5}</b><span class="xs mut">5 mahal kunlar</span></div>
-    <div><b>${st.juma}</b><span class="xs mut">juma namozi</span></div>
-    <div><b>${st.gym}</b><span class="xs mut">zal mashg'uloti</span></div>
-    <div><b>${st.books}</b><span class="xs mut">o'qilgan kitob</span></div>
-    <div><b>${fmt(st.pg)}</b><span class="xs mut">kitob sahifasi</span></div>
-    <div><b>${fmt(Math.round(st.q/60*10)/10)}</b><span class="xs mut">soat Qur'on</span></div>
-    <div><b>${fmt(Math.round(st.h/60*10)/10)}</b><span class="xs mut">soat xitoy tili</span></div>
-    <div><b>${fmt(Math.round(st.e/60*10)/10)}</b><span class="xs mut">soat IELTS</span></div>
+  h+=`<div class="card"><h3>2027 stats</h3><div class="stat">
+    <div><b>${st.namoz5}</b><span class="xs mut">days with all 5 prayers</span></div>
+    <div><b>${st.juma}</b><span class="xs mut">Friday prayers</span></div>
+    <div><b>${st.gym}</b><span class="xs mut">gym sessions</span></div>
+    <div><b>${st.books}</b><span class="xs mut">books read</span></div>
+    <div><b>${fmt(st.pg)}</b><span class="xs mut">pages read</span></div>
+    <div><b>${fmt(Math.round(st.q/60*10)/10)}</b><span class="xs mut">hours of Qur'an</span></div>
+    <div><b>${fmt(Math.round(st.h/60*10)/10)}</b><span class="xs mut">hours of Chinese</span></div>
+    <div><b>${fmt(Math.round(st.e/60*10)/10)}</b><span class="xs mut">hours of IELTS</span></div>
   </div></div>`;
   return h;
 }
 function vReja(st){
   const c=core(), t=today();
   const cps=[...c.cps].sort((a,b)=>a.d<b.d?-1:1);
-  let h=`<div class="card"><h3>Nazorat nuqtalari <small>${cps.filter(x=>x.done).length}/${cps.length}</small></h3>`;
-  if(!cps.length) h+=`<div class="empty">Hali nazorat nuqtasi yo'q.</div>`;
+  let h=`<div class="card"><h3>Checkpoints <small>${cps.filter(x=>x.done).length}/${cps.length}</small></h3>`;
+  if(!cps.length) h+=`<div class="empty">No checkpoints yet.</div>`;
   cps.forEach(x=>{ const n=daysBetween(t,x.d), late=!x.done&&n<0;
-    h+=`<button class="cp ${x.done?'done':''} ${late?'late':''}" data-act="cp" data-id="${x.id}"><div class="dot">${x.done?'✓':''}</div><div class="grow"><div style="font-weight:600">${esc(x.t)}</div>${x.n?`<div class="xs mut">${esc(x.n)}</div>`:''}<div class="xs" style="margin-top:2px;color:${x.done?'var(--ok)':late?'var(--warn)':'var(--acc2)'}">${prettyDate(x.d)} · ${x.done?'bajarildi':late?Math.abs(n)+' kun kechikdi':n===0?'bugun':n+' kun qoldi'}</div></div></button>`; });
-  h+=`</div><button class="btn" data-act="newcp">+ Nazorat nuqtasi qo'shish</button>`;
+    h+=`<button class="cp ${x.done?'done':''} ${late?'late':''}" data-act="cp" data-id="${x.id}"><div class="dot">${x.done?'✓':''}</div><div class="grow"><div style="font-weight:600">${esc(x.t)}</div>${x.n?`<div class="xs mut">${esc(x.n)}</div>`:''}<div class="xs" style="margin-top:2px;color:${x.done?'var(--ok)':late?'var(--warn)':'var(--acc2)'}">${prettyDate(x.d)} · ${x.done?'done':late?Math.abs(n)+' days late':n===0?'today':n+' days left'}</div></div></button>`; });
+  h+=`</div><button class="btn" data-act="newcp">+ Add checkpoint</button>`;
   // books
-  h+=`<div class="sec-h"><span>📖 Kitoblar</span><span>${st.books}/10</span></div><div class="card">`;
-  if(!c.books.length) h+=`<div class="empty">Kitob ro'yxati bo'sh.</div>`;
-  c.books.forEach(b=>{ h+=`<button class="hrow" style="width:100%;text-align:left" data-act="book" data-id="${b.id}"><div class="grow"><div>${b.done?'✓ ':''}${esc(b.t)}</div><div class="xs mut">${b.done?'Tugatildi: '+prettyDate(b.done):'Ro\'yxatda'}</div></div></button>`; });
-  h+=`<button class="btn ghost" style="margin-top:8px" data-act="newbook">+ Kitob qo'shish</button></div>`;
+  h+=`<div class="sec-h"><span>📖 Books</span><span>${st.books}/10</span></div><div class="card">`;
+  if(!c.books.length) h+=`<div class="empty">Your reading list is empty.</div>`;
+  c.books.forEach(b=>{ h+=`<button class="hrow" style="width:100%;text-align:left" data-act="book" data-id="${b.id}"><div class="grow"><div>${b.done?'✓ ':''}${esc(b.t)}</div><div class="xs mut">${b.done?'Finished: '+prettyDate(b.done):'On the list'}</div></div></button>`; });
+  h+=`<button class="btn ghost" style="margin-top:8px" data-act="newbook">+ Add book</button></div>`;
   return h;
 }
 
@@ -586,24 +552,24 @@ function goalSheet(id){
   const c=core(), g=c.goals.find(x=>x.id===id); if(!g) return;
   const st=yearStats(); const p=goalPct(g,st);
   let h=`<h2>${g.star?'<span class="star">★</span> ':''}${esc(g.title)}</h2><div class="sm mut">${secIco(g.sec)} ${secName(g.sec)}</div>
-    ${imgOf(g.id)?`<div class="gimg" style="background-image:url('${imgOf(g.id)}')"></div><div class="row" style="margin-bottom:10px"><button class="btn ghost" data-act="gimg">Rasmni almashtirish</button><button class="btn danger" style="margin-top:0;width:auto" data-act="gimgdel">O'chirish</button></div>`:`<button class="btn ghost" style="margin:10px 0" data-act="gimg">🖼 Rasm qo'yish</button>`}
+    ${imgOf(g.id)?`<div class="gimg" style="background-image:url('${imgOf(g.id)}')"></div><div class="row" style="margin-bottom:10px"><button class="btn ghost" data-act="gimg">Change photo</button><button class="btn danger" style="margin-top:0;width:auto" data-act="gimgdel">Remove</button></div>`:`<button class="btn ghost" style="margin:10px 0" data-act="gimg">🖼 Add photo</button>`}
     <div class="card" style="margin-top:10px"><div class="row between"><div>${esc(goalText(g,st))}</div><b>${p}%</b></div><div class="bar ${p>=100?'ok':''}" style="margin-top:8px"><i style="width:${p}%"></i></div>${g.note?`<div class="sm mut" style="margin-top:8px">${esc(g.note)}</div>`:''}</div>`;
-  if(g.type==='bin') h+=`<button class="btn ${g.done?'ghost':''}" data-act="gbin">${g.done?'Bajarilmagan deb belgilash':'✓ Bajarildi deb belgilash'}</button>`;
-  if(g.type==='steps') h+=`<div class="card">${g.steps.map((s,i)=>`<div class="hrow"><div class="grow" style="${s.d?'color:var(--mut);text-decoration:line-through':''}">${esc(s.t)}</div><button class="toggle ${s.d?'on':''}" data-act="gstep" data-i="${i}" aria-label="Qadam"></button></div>`).join('')}</div>
-    <div class="row"><input id="newStep" placeholder="Yangi qadam"><button class="btn" style="width:auto" data-act="gaddstep">+</button></div>`;
+  if(g.type==='bin') h+=`<button class="btn ${g.done?'ghost':''}" data-act="gbin">${g.done?'Mark as not done':'✓ Mark as done'}</button>`;
+  if(g.type==='steps') h+=`<div class="card">${g.steps.map((s,i)=>`<div class="hrow"><div class="grow" style="${s.d?'color:var(--mut);text-decoration:line-through':''}">${esc(s.t)}</div><button class="toggle ${s.d?'on':''}" data-act="gstep" data-i="${i}" aria-label="Step"></button></div>`).join('')}</div>
+    <div class="row"><input id="newStep" placeholder="New step"><button class="btn" style="width:auto" data-act="gaddstep">+</button></div>`;
   if(g.type==='num'){
     const def = g.monthly ? today().slice(0,7) : today();
-    h+=`<div class="card"><div class="field"><label>${g.monthly?'Oy':'Sana'}</label><input id="lgD" type="${g.monthly?'month':'date'}" value="${def}"></div>
-      <div class="field"><label>${g.monthly?'Shu oydagi summa':'Yangi qiymat'} (${esc(g.unit||'')})</label><input id="lgV" inputmode="decimal" placeholder="${fmt(goalVal(g,st))}"></div>
-      <button class="btn" data-act="glog">Saqlash</button></div>`;
+    h+=`<div class="card"><div class="field"><label>${g.monthly?'Month':'Date'}</label><input id="lgD" type="${g.monthly?'month':'date'}" value="${def}"></div>
+      <div class="field"><label>${g.monthly?'Amount for this month':'New value'} (${esc(g.unit||'')})</label><input id="lgV" inputmode="decimal" placeholder="${fmt(goalVal(g,st))}"></div>
+      <button class="btn" data-act="glog">Save</button></div>`;
     const l=[...(g.log||[])].reverse();
-    if(l.length) h+=`<div class="card log"><h3>Tarix</h3>${l.slice(0,30).map(e=>`<div class="hrow"><span>${g.monthly?monthLabel(e.d):prettyDate(e.d)}</span><span class="row"><b>${(g.unit==='$'?'$':'')+fmt(e.v)+(g.unit&&g.unit!=='$'?' '+esc(g.unit):'')}</b><button class="x" data-act="gdellog" data-d="${e.d}" aria-label="O'chirish">✕</button></span></div>`).join('')}</div>`;
+    if(l.length) h+=`<div class="card log"><h3>History</h3>${l.slice(0,30).map(e=>`<div class="hrow"><span>${g.monthly?monthLabel(e.d):prettyDate(e.d)}</span><span class="row"><b>${(g.unit==='$'?'$':'')+fmt(e.v)+(g.unit&&g.unit!=='$'?' '+esc(g.unit):'')}</b><button class="x" data-act="gdellog" data-d="${e.d}" aria-label="Delete">✕</button></span></div>`).join('')}</div>`;
   }
   if(g.type==='auto'){
     const a=AUTO[g.metric];
-    if(a.memo){ const v=c.memo[g.metric]||0; h+=`<div class="card"><div class="hrow"><div>Yodlangan ${a.unit}lar</div><div class="stepper"><button data-act="memo" data-m="${g.metric}" data-s="-1">−</button><input inputmode="numeric" id="memoV" value="${v}"><button data-act="memo" data-m="${g.metric}" data-s="1">+</button></div></div><button class="btn ghost" style="margin-top:8px" data-act="memoset" data-m="${g.metric}">Saqlash</button></div>`; }
-    else if(g.metric==='books') h+=`<div class="sm mut" style="margin-bottom:10px">Kitoblarni "Reja" bo'limidan qo'shib, tugatilgan deb belgila.</div><button class="btn ghost" data-act="tabclose" data-t="reja">Kitoblar ro'yxatiga o'tish</button>`;
-    else h+=`<div class="sm mut" style="margin-bottom:10px">Bu ko'rsatkich "Bugun" sahifasidagi kundalik belgilashlardan avtomatik hisoblanadi.</div>`;
+    if(a.memo){ const v=c.memo[g.metric]||0; h+=`<div class="card"><div class="hrow"><div>Memorized ${a.unit}</div><div class="stepper"><button data-act="memo" data-m="${g.metric}" data-s="-1">−</button><input inputmode="numeric" id="memoV" value="${v}"><button data-act="memo" data-m="${g.metric}" data-s="1">+</button></div></div><button class="btn ghost" style="margin-top:8px" data-act="memoset" data-m="${g.metric}">Save</button></div>`; }
+    else if(g.metric==='books') h+=`<div class="sm mut" style="margin-bottom:10px">Add books in the "Plan" tab and mark them finished.</div><button class="btn ghost" data-act="tabclose" data-t="reja">Go to reading list</button>`;
+    else h+=`<div class="sm mut" style="margin-bottom:10px">This number is counted automatically from your daily check-ins on the "Today" tab.</div>`;
   }
   h+=`<div style="margin-top:14px"><button class="btn ghost" data-act="gedit">Tahrirlash</button></div>`;
   openSheet(h);
@@ -611,50 +577,50 @@ function goalSheet(id){
 }
 function goalEdit(id, sec){
   const c=core(); const g=id?c.goals.find(x=>x.id===id):{id:null,sec:sec||'moliya',title:'',star:false,type:'bin',target:'',start:0,unit:'',note:''};
-  const typeOpts=[['bin','Ha/Yo\'q (bajarildi)'],['num','Raqamli (qiymat yoziladi)'],['steps','Qadamlar ro\'yxati']];
+  const typeOpts=[['bin','Yes/No (done)'],['num','Number (log a value)'],['steps','Checklist of steps']];
   const isAuto=g.type==='auto';
-  let h=`<h2>${id?'Maqsadni tahrirlash':'Yangi maqsad'}</h2>
-  <div class="field"><label>Nomi</label><input id="eT" value="${esc(g.title)}" placeholder="Masalan: Ota-onamga oylik yordam"></div>
-  <div class="field"><label>Bo'lim</label><select id="eS">${SECTIONS.map(s=>`<option value="${s.id}" ${g.sec===s.id?'selected':''}>${s.ico} ${s.name}</option>`).join('')}</select></div>
-  ${isAuto?'':`<div class="field"><label>Turi</label><select id="eY" ${id?'disabled':''}>${typeOpts.map(([v,n])=>`<option value="${v}" ${g.type===v?'selected':''}>${n}</option>`).join('')}</select></div>`}
+  let h=`<h2>${id?'Edit goal':'New goal'}</h2>
+  <div class="field"><label>Title</label><input id="eT" value="${esc(g.title)}" placeholder="e.g. Monthly support for my parents"></div>
+  <div class="field"><label>Category</label><select id="eS">${SECTIONS.map(s=>`<option value="${s.id}" ${g.sec===s.id?'selected':''}>${s.ico} ${s.name}</option>`).join('')}</select></div>
+  ${isAuto?'':`<div class="field"><label>Type</label><select id="eY" ${id?'disabled':''}>${typeOpts.map(([v,n])=>`<option value="${v}" ${g.type===v?'selected':''}>${n}</option>`).join('')}</select></div>`}
   <div id="numF" style="display:${(g.type==='num'||isAuto)?'block':'none'}">
-    <div class="row">${isAuto?'':`<div class="field grow"><label>Boshlang'ich</label><input id="eA" inputmode="decimal" value="${g.start??0}"></div>`}<div class="field grow"><label>Maqsad</label><input id="eB" inputmode="decimal" value="${g.target??''}"></div>${isAuto?'':`<div class="field" style="width:90px"><label>Birlik</label><input id="eU" value="${esc(g.unit||'')}" placeholder="$, kg"></div>`}</div>
-    ${isAuto?'':`<div class="hrow"><div>Oylik (har oy yoziladi)</div><button class="toggle ${g.monthly?'on':''}" id="eM" data-act="tgl"></button></div>`}
+    <div class="row">${isAuto?'':`<div class="field grow"><label>Start</label><input id="eA" inputmode="decimal" value="${g.start??0}"></div>`}<div class="field grow"><label>Target</label><input id="eB" inputmode="decimal" value="${g.target??''}"></div>${isAuto?'':`<div class="field" style="width:90px"><label>Unit</label><input id="eU" value="${esc(g.unit||'')}" placeholder="$, kg"></div>`}</div>
+    ${isAuto?'':`<div class="hrow"><div>Monthly (logged each month)</div><button class="toggle ${g.monthly?'on':''}" id="eM" data-act="tgl"></button></div>`}
   </div>
-  <div class="field"><label>Izoh / shart</label><textarea id="eN" rows="2">${esc(g.note||'')}</textarea></div>
-  <div class="hrow" style="margin-bottom:12px"><div>★ Asosiy maqsad</div><button class="toggle ${g.star?'on':''}" id="eStar" data-act="tgl"></button></div>
-  <button class="btn" data-act="gsave" data-id="${id||''}">Saqlash</button>
-  ${id?'<button class="btn danger" data-act="gdel" data-id="'+id+'">Maqsadni o\'chirish</button>':''}`;
+  <div class="field"><label>Note / condition</label><textarea id="eN" rows="2">${esc(g.note||'')}</textarea></div>
+  <div class="hrow" style="margin-bottom:12px"><div>★ Key goal</div><button class="toggle ${g.star?'on':''}" id="eStar" data-act="tgl"></button></div>
+  <button class="btn" data-act="gsave" data-id="${id||''}">Save</button>
+  ${id?'<button class="btn danger" data-act="gdel" data-id="'+id+'">Delete goal</button>':''}`;
   if(UI.layers.length){ $('#sheet').innerHTML='<div class="grab"></div>'+h; } else openSheet(h);
   const y=$('#eY'); if(y) y.onchange=()=>{ $('#numF').style.display=y.value==='num'?'block':'none'; };
 }
 function cpSheet(id){
   const c=core(); const x=id?c.cps.find(a=>a.id===id):{d:today(),t:'',n:'',done:false};
-  openSheet(`<h2>${id?'Nazorat nuqtasi':'Yangi nazorat nuqtasi'}</h2>
-  <div class="field"><label>Sana</label><input id="cD" type="date" value="${x.d}"></div>
-  <div class="field"><label>Nima bo'lishi kerak</label><input id="cT" value="${esc(x.t)}"></div>
-  <div class="field"><label>Izoh</label><textarea id="cN" rows="2">${esc(x.n||'')}</textarea></div>
-  ${id?`<button class="btn ${x.done?'ghost':''}" data-act="cpdone" data-id="${id}">${x.done?'Bajarilmagan deb belgilash':'✓ Bajarildi'}</button>`:''}
-  <button class="btn ${id?'ghost':''}" data-act="cpsave" data-id="${id||''}">Saqlash</button>
-  ${id?`<button class="btn danger" data-act="cpdel" data-id="${id}">O'chirish</button>`:''}`);
+  openSheet(`<h2>${id?'Checkpoint':'New checkpoint'}</h2>
+  <div class="field"><label>Date</label><input id="cD" type="date" value="${x.d}"></div>
+  <div class="field"><label>What should happen</label><input id="cT" value="${esc(x.t)}"></div>
+  <div class="field"><label>Note</label><textarea id="cN" rows="2">${esc(x.n||'')}</textarea></div>
+  ${id?`<button class="btn ${x.done?'ghost':''}" data-act="cpdone" data-id="${id}">${x.done?'Mark as not done':'✓ Done'}</button>`:''}
+  <button class="btn ${id?'ghost':''}" data-act="cpsave" data-id="${id||''}">Save</button>
+  ${id?`<button class="btn danger" data-act="cpdel" data-id="${id}">Delete</button>`:''}`);
 }
 function bookSheet(id){
   const c=core(); const b=id?c.books.find(a=>a.id===id):{t:'',done:''};
-  openSheet(`<h2>${id?'Kitob':'Yangi kitob'}</h2>
-  <div class="field"><label>Nomi</label><input id="bT" value="${esc(b.t)}" placeholder="Kitob nomi va muallifi"></div>
-  ${id?`<button class="btn ${b.done?'ghost':''}" data-act="bdone" data-id="${id}">${b.done?'Tugatilmagan deb belgilash':'✓ Tugatdim'}</button>`:''}
-  <button class="btn ${id?'ghost':''}" data-act="bsave" data-id="${id||''}">Saqlash</button>
-  ${id?`<button class="btn danger" data-act="bdel" data-id="${id}">O'chirish</button>`:''}`);
+  openSheet(`<h2>${id?'Book':'New book'}</h2>
+  <div class="field"><label>Title</label><input id="bT" value="${esc(b.t)}" placeholder="Title and author"></div>
+  ${id?`<button class="btn ${b.done?'ghost':''}" data-act="bdone" data-id="${id}">${b.done?'Mark as unfinished':'✓ Finished'}</button>`:''}
+  <button class="btn ${id?'ghost':''}" data-act="bsave" data-id="${id||''}">Save</button>
+  ${id?`<button class="btn danger" data-act="bdel" data-id="${id}">Delete</button>`:''}`);
 }
 function settingsSheet(){
-  openSheet(`<h2>Sozlamalar</h2>
-  <div class="card sm"><b>Eslatmalar</b><div class="mut" style="margin-top:4px">Bot har kuni 07:00 da ertalabki va 21:30 da kechki eslatma yuboradi (Toshkent vaqti). Eslatma kelishi uchun botda bir marta <b>Start</b> ni bosgan bo'lishing kerak.</div></div>
+  openSheet(`<h2>Settings</h2>
+  <div class="card sm"><b>Reminders</b><div class="mut" style="margin-top:4px">The bot sends a morning reminder at 07:00 and an evening one at 21:30 (Tashkent time). You need to have pressed <b>Start</b> in the bot once.</div></div>
   ${(()=>{ const a=(core().answers||[]); if(!a.length) return ''; const last=a.slice(-7).reverse(); const avg=Math.round(a.reduce((x,y)=>x+y.v,0)/a.length);
-    return `<div class="card"><b>Kirish savoli javoblari</b><div class="sm mut" style="margin:4px 0 8px">Jami ${a.length} ta · o'rtacha ${avg}%</div>${last.map(x=>`<div class="hrow" style="min-height:38px"><span class="sm">${prettyDate(x.d)}</span><b>${x.v}%</b></div>`).join('')}</div>`; })()}
-  <div class="card"><b>Maqsadlarni import qilish</b><div class="sm mut" style="margin:4px 0 8px">JSON kodni shu yerga joylashtir: maqsadlar ro'yxatingga qo'shiladi.</div><textarea id="impT" rows="4" placeholder='[{"sec":"oila","title":"...","type":"bin"}]'></textarea><button class="btn" style="margin-top:8px" data-act="import">Import qilish</button></div>
-  <div class="card"><b>Zaxira nusxa</b><div class="sm mut" style="margin:4px 0 8px">Barcha ma'lumotlaringni JSON ko'rinishida nusxalab ol.</div><button class="btn ghost" data-act="export">Nusxalash</button></div>
-  <button class="btn danger" data-act="reset">Hamma ma'lumotni o'chirish</button>
-  <div class="xs mut" style="text-align:center;margin-top:12px">Versiya ${BUILD}${inTG?'':' · brauzer rejimi'}</div>`);
+    return `<div class="card"><b>Opening question answers</b><div class="sm mut" style="margin:4px 0 8px">Total ${a.length} · average ${avg}%</div>${last.map(x=>`<div class="hrow" style="min-height:38px"><span class="sm">${prettyDate(x.d)}</span><b>${x.v}%</b></div>`).join('')}</div>`; })()}
+  <div class="card"><b>Import goals</b><div class="sm mut" style="margin:4px 0 8px">Paste JSON here and the goals are added to your list.</div><textarea id="impT" rows="4" placeholder='[{"sec":"oila","title":"...","type":"bin"}]'></textarea><button class="btn" style="margin-top:8px" data-act="import">Import</button></div>
+  <div class="card"><b>Backup</b><div class="sm mut" style="margin:4px 0 8px">Copy all your data as JSON.</div><button class="btn ghost" data-act="export">Copy</button></div>
+  <button class="btn danger" data-act="reset">Delete all data</button>
+  <div class="xs mut" style="text-align:center;margin-top:12px">Version ${BUILD}${inTG?'':' · browser mode'}</div>`);
 }
 
 /* ---------- actions ---------- */
@@ -675,11 +641,11 @@ document.addEventListener('click', async e=>{
     case 'migrgo': migrSubmit(); break;
     case 'migrskip': UI.migrSkip=true; $('#tabs').style.display=''; render(); break;
     case 'gimg': pickImage(); break;
-    case 'gimgdel': { if(!g) break; if(!await confirmBox('Rasmni o\'chirasizmi?')) break; Store.remove('img_'+g.id); toast('Rasm o\'chirildi'); goalSheetRefresh(); break; }
+    case 'gimgdel': { if(!g) break; if(!await confirmBox('Remove this photo?')) break; Store.remove('img_'+g.id); toast('Photo removed'); goalSheetRefresh(); break; }
     case 'dprev': UI.date=addDays(UI.date,-1); haptic('sel'); render(); break;
     case 'dnext': if(UI.date<today()){ UI.date=addDays(UI.date,1); haptic('sel'); render(); } break;
     case 'goday': UI.date=b.dataset.d; haptic('sel'); render(); break;
-    case 'pray': daySet(UI.date,d=>{ const i=+b.dataset.i; d.p[i]=d.p[i]?0:1; if(d.p.every(Boolean)) setTimeout(()=>{haptic('ok');toast('5 mahal namoz ✓ Barakalla!');},50); }); haptic(); render(); break;
+    case 'pray': daySet(UI.date,d=>{ const i=+b.dataset.i; d.p[i]=d.p[i]?0:1; if(d.p.every(Boolean)) setTimeout(()=>{haptic('ok');toast('All 5 prayers ✓ Well done!');},50); }); haptic(); render(); break;
     case 'juma': daySet(UI.date,d=>{ d.j=d.j?0:1; }); haptic('ok'); render(); break;
     case 'gym': daySet(UI.date,d=>{ d.g=d.g?0:1; }); haptic(); render(); break;
     case 'inc': case 'dec': { const k=b.dataset.k, s=+b.dataset.s*(a==='inc'?1:-1); const d=dayGet(UI.date)||emptyDay(); setStepper(k,(+d[k]||0)+s); haptic(); render(); break; }
@@ -690,17 +656,17 @@ document.addEventListener('click', async e=>{
     case 'newgoal': UI.cur=null; goalEdit(null,b.dataset.sec); break;
     case 'gedit': goalEdit(UI.cur); break;
     case 'tgl': b.classList.toggle('on'); haptic(); break;
-    case 'gbin': if(g){ g.done=!g.done; Store.save('core'); haptic(g.done?'ok':'light'); if(g.done) toast('Barakalla! ✓'); goalSheetRefresh(); } break;
+    case 'gbin': if(g){ g.done=!g.done; Store.save('core'); haptic(g.done?'ok':'light'); if(g.done) toast('Well done! ✓'); goalSheetRefresh(); } break;
     case 'gstep': if(g){ const s=g.steps[+b.dataset.i]; s.d=!s.d; Store.save('core'); haptic(s.d?'ok':'light'); goalSheetRefresh(); } break;
     case 'gaddstep': if(g){ const v=$('#newStep').value.trim(); if(v){ g.steps.push({t:v,d:false}); Store.save('core'); goalSheetRefresh(); } } break;
-    case 'glog': if(g){ let d=$('#lgD').value, v=parseFloat(String($('#lgV').value).replace(',','.')); if(!d||isNaN(v)){ haptic('err'); toast('Qiymatni kiriting'); break; }
+    case 'glog': if(g){ let d=$('#lgD').value, v=parseFloat(String($('#lgV').value).replace(',','.')); if(!d||isNaN(v)){ haptic('err'); toast('Enter a value'); break; }
       if(g.monthly) d=d.slice(0,7)+'-01';
-      g.log=(g.log||[]).filter(l=>l.d!==d); g.log.push({d,v}); g.log.sort((x,y)=>x.d<y.d?-1:1); Store.save('core'); haptic('ok'); toast('Saqlandi'); goalSheetRefresh(); } break;
-    case 'gdellog': if(g){ if(!await confirmBox('Bu yozuvni o\'chirasizmi?')) break; g.log=g.log.filter(l=>l.d!==b.dataset.d); Store.save('core'); goalSheetRefresh(); } break;
+      g.log=(g.log||[]).filter(l=>l.d!==d); g.log.push({d,v}); g.log.sort((x,y)=>x.d<y.d?-1:1); Store.save('core'); haptic('ok'); toast('Saved'); goalSheetRefresh(); } break;
+    case 'gdellog': if(g){ if(!await confirmBox('Delete this entry?')) break; g.log=g.log.filter(l=>l.d!==b.dataset.d); Store.save('core'); goalSheetRefresh(); } break;
     case 'memo': { const inp=$('#memoV'); inp.value=Math.max(0,(+inp.value||0)+(+b.dataset.s)); haptic(); break; }
     case 'memoset': { const m=b.dataset.m; const gg=c.goals.find(x=>x.metric===m); let v=Math.max(0,Math.round(+$('#memoV').value||0)); if(gg) v=Math.min(v,+gg.target||v); c.memo[m]=v; Store.save('core'); haptic('ok'); toast('Saqlandi'); goalSheetRefresh(); break; }
     case 'gsave': {
-      const id=b.dataset.id; const title=$('#eT').value.trim(); if(!title){ haptic('err'); toast('Nomini yozing'); break; }
+      const id=b.dataset.id; const title=$('#eT').value.trim(); if(!title){ haptic('err'); toast('Enter a title'); break; }
       let x=id?c.goals.find(q=>q.id===id):null;
       if(!x){ const type=$('#eY')?$('#eY').value:'bin'; x={id:uid(),type,done:false,log:[],steps:[]}; c.goals.push(x); }
       x.title=title; x.sec=$('#eS').value; x.note=$('#eN').value.trim(); x.star=$('#eStar').classList.contains('on');
@@ -709,28 +675,28 @@ document.addEventListener('click', async e=>{
       if(x.type==='steps'&&!x.steps) x.steps=[];
       Store.save('core'); haptic('ok'); UI.cur=x.id;
       while(UI.layers.length) { UI.layers.pop(); } $('#sheet').classList.remove('open'); $('#sheetBg').style.display='none'; render(); goalSheet(x.id); break; }
-    case 'gdel': { if(!await confirmBox('Bu maqsadni butunlay o\'chirasizmi?')) break; Store.remove('img_'+b.dataset.id); c.goals=c.goals.filter(q=>q.id!==b.dataset.id); Store.save('core'); UI.cur=null; closeSheet(); toast('O\'chirildi'); break; }
+    case 'gdel': { if(!await confirmBox('Delete this goal permanently?')) break; Store.remove('img_'+b.dataset.id); c.goals=c.goals.filter(q=>q.id!==b.dataset.id); Store.save('core'); UI.cur=null; closeSheet(); toast('Deleted'); break; }
     case 'cp': cpSheet(b.dataset.id); break;
     case 'newcp': cpSheet(null); break;
     case 'cpdone': { const x=c.cps.find(q=>q.id===b.dataset.id); x.done=!x.done; Store.save('core'); haptic(x.done?'ok':'light'); closeSheet(); if(x.done) toast('Barakalla! ✓'); break; }
-    case 'cpsave': { const t=$('#cT').value.trim(), d=$('#cD').value; if(!t||!d){ haptic('err'); toast('Sana va nomini yozing'); break; } let x=b.dataset.id?c.cps.find(q=>q.id===b.dataset.id):null; if(!x){ x={id:uid(),done:false}; c.cps.push(x); } x.t=t; x.d=d; x.n=$('#cN').value.trim(); Store.save('core'); haptic('ok'); closeSheet(); break; }
-    case 'cpdel': { if(!await confirmBox('O\'chirasizmi?')) break; c.cps=c.cps.filter(q=>q.id!==b.dataset.id); Store.save('core'); closeSheet(); break; }
+    case 'cpsave': { const t=$('#cT').value.trim(), d=$('#cD').value; if(!t||!d){ haptic('err'); toast('Enter a date and title'); break; } let x=b.dataset.id?c.cps.find(q=>q.id===b.dataset.id):null; if(!x){ x={id:uid(),done:false}; c.cps.push(x); } x.t=t; x.d=d; x.n=$('#cN').value.trim(); Store.save('core'); haptic('ok'); closeSheet(); break; }
+    case 'cpdel': { if(!await confirmBox('Delete?')) break; c.cps=c.cps.filter(q=>q.id!==b.dataset.id); Store.save('core'); closeSheet(); break; }
     case 'book': bookSheet(b.dataset.id); break;
     case 'newbook': bookSheet(null); break;
     case 'bsave': { const t=$('#bT').value.trim(); if(!t){ haptic('err'); break; } let x=b.dataset.id?c.books.find(q=>q.id===b.dataset.id):null; if(!x){ x={id:uid(),done:''}; c.books.push(x); } x.t=t; Store.save('core'); haptic('ok'); closeSheet(); break; }
-    case 'bdone': { const x=c.books.find(q=>q.id===b.dataset.id); x.done=x.done?'':today(); Store.save('core'); haptic(x.done?'ok':'light'); closeSheet(); if(x.done) toast('Yana bitta kitob ✓'); break; }
+    case 'bdone': { const x=c.books.find(q=>q.id===b.dataset.id); x.done=x.done?'':today(); Store.save('core'); haptic(x.done?'ok':'light'); closeSheet(); if(x.done) toast('One more book ✓'); break; }
     case 'bdel': { if(!await confirmBox('O\'chirasizmi?')) break; c.books=c.books.filter(q=>q.id!==b.dataset.id); Store.save('core'); closeSheet(); break; }
     case 'import': {
-      let arr; try{ arr=JSON.parse($('#impT').value); }catch(err){ haptic('err'); toast('JSON xato'); break; }
+      let arr; try{ arr=JSON.parse($('#impT').value); }catch(err){ haptic('err'); toast('Invalid JSON'); break; }
       if(!Array.isArray(arr)) arr=arr&&arr.goals?arr.goals:[arr];
       let n=0; arr.forEach(o=>{ if(!o||!o.title) return; const type=['bin','num','steps'].includes(o.type)?o.type:'bin';
         const x={id:uid(),sec:SECTIONS.find(s=>s.id===o.sec)?o.sec:'oila',title:String(o.title).slice(0,120),star:!!o.star,type,done:false,note:String(o.note||'').slice(0,300)};
         if(type==='num'){ x.start=+o.start||0; x.target=+o.target||0; x.unit=String(o.unit||'').slice(0,8); x.monthly=!!o.monthly; x.log=[]; }
         if(type==='steps'){ x.steps=(o.steps||[]).map(t=>({t:String(t).slice(0,120),d:false})); }
         c.goals.push(x); n++; });
-      Store.save('core'); haptic('ok'); toast(n+' ta maqsad qo\'shildi'); closeSheet(); break; }
-    case 'export': { const all={}; Object.entries(Store.docs).forEach(([k,v])=>all[k]=v); const s=JSON.stringify(all); try{ await navigator.clipboard.writeText(s); toast('Nusxalandi'); }catch(err){ $('#impT').value=s; toast('Matnni qo\'lda nusxalang'); } break; }
-    case 'reset': { if(!await confirmBox('Barcha ma\'lumotlar (maqsadlar, kundalik belgilar) butunlay o\'chadi. Davom etasizmi?')) break; await Store.resetAll(); UI.layers=[]; $('#sheet').classList.remove('open'); $('#sheetBg').style.display='none'; core(); Store.save('core'); render(); toast('Tozalandi'); break; }
+      Store.save('core'); haptic('ok'); toast(n+' goals added'); closeSheet(); break; }
+    case 'export': { const all={}; Object.entries(Store.docs).forEach(([k,v])=>all[k]=v); const s=JSON.stringify(all); try{ await navigator.clipboard.writeText(s); toast('Copied'); }catch(err){ $('#impT').value=s; toast('Copy the text manually'); } break; }
+    case 'reset': { if(!await confirmBox('All data (goals, daily check-ins) will be deleted permanently. Continue?')) break; await Store.resetAll(); UI.layers=[]; $('#sheet').classList.remove('open'); $('#sheetBg').style.display='none'; core(); Store.save('core'); render(); toast('Cleared'); break; }
   }
 });
 function pickImage(){
@@ -740,11 +706,11 @@ function pickImage(){
   inp.onchange=async()=>{
     const f=inp.files&&inp.files[0]; inp.remove(); if(!f) return;
     try{
-      toast('Rasm tayyorlanmoqda…');
+      toast('Preparing photo…');
       const data=await squareImage(f, 420, 0.72);
       Store.docs['img_'+id]={data}; Store.save('img_'+id);
-      haptic('ok'); toast('Rasm qo\'yildi'); if(UI.cur===id&&UI.layers.length) goalSheetRefresh(); else render();
-    }catch(e){ haptic('err'); toast('Rasmni ochib bo\'lmadi'); }
+      haptic('ok'); toast('Photo added'); if(UI.cur===id&&UI.layers.length) goalSheetRefresh(); else render();
+    }catch(e){ haptic('err'); toast('Could not open the photo'); }
   };
   inp.click();
 }
@@ -768,7 +734,7 @@ $('#sheetBg').addEventListener('click', ()=>closeSheet());
 
 
 /* ---------- encrypted goal-list update (private: needs code from owner) ---------- */
-const MIGR = {v:'v2', s:'29KEh8bj9GdxnX+2mjaaWQ==', i:'Tzzkrs/lkvQX9Z5y', c:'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'};
+const MIGR = {v:'v3', s:'LsZwAVUiYoz+DR/ICMLptw==', i:'ZsG5hTwuOxJudD7B', c:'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'};
 const b64 = x => Uint8Array.from(atob(x), ch=>ch.charCodeAt(0));
 async function decryptMigr(code){
   const base=await crypto.subtle.importKey('raw', new TextEncoder().encode(code.trim().toUpperCase()), 'PBKDF2', false, ['deriveKey']);
@@ -785,45 +751,47 @@ function applyMigr(p){
     if(prev) used.add(prev.id);
     ['sec','title','type','metric','target','start','unit','monthly','weight'].forEach(f=>{ if(spec[f]!==undefined) x[f]=spec[f]; else if(f==='monthly'||f==='weight') delete x[f]; });
     x.star=!!spec.star; x.note=spec.note||''; if(!x.log) x.log=[];
-    if(spec.steps){ const was=new Set((prev&&prev.steps||[]).filter(t=>t.d).map(t=>t.t)); x.steps=spec.steps.map(t=>({t,d:was.has(t)})); }
+    if(spec.steps){ const ps=(prev&&prev.steps)||[]; const was=new Set(ps.filter(t=>t.d).map(t=>t.t)); x.steps=spec.steps.map((t,i)=>({t,d:ps.length===spec.steps.length?!!(ps[i]&&ps[i].d):was.has(t)})); }
     out.push(x);
   });
   old.forEach(g=>{ if(used.has(g.id)) return;
     if(p.drop.some(k=>hit(g,k))){ Store.remove('img_'+g.id); return; }
     if(!SECTIONS.find(s=>s.id===g.sec)) g.sec='mukofot'; out.push(g); });
+  if(p.cps) (c.cps||[]).forEach(cp=>{ const e=p.cps[cp.d]; if(e&&/[ʻ'‘]|chorak|ochildi|imtihoni|qarzi/.test(cp.t)){ cp.t=e[0]; cp.n=e[1]; } });
+  if(p.books) (c.books||[]).forEach(b=>{ if(p.books[b.t]) b.t=p.books[b.t]; });
   c.goals=out; c.migr=MIGR.v; Store.save('core');
 }
 function showMigr(){
   $('#tabs').style.display='none';
-  $('#app').innerHTML=`<div class="intro"><div><span class="pill">Yangilanish</span></div>
-    <div class="q" style="font-size:27px">Yangi maqsadlar ro'yxati tayyor</div>
-    <div class="sm mut" style="margin:-14px 0 18px">35 ta maqsad, 8 ta kategoriya. Ro'yxat shifrlangan: ochish uchun Claude bergan kodni yoz. Rasmlar, vazn yozuvlari va belgilagan kunlaring saqlanadi.</div>
-    <input id="mgCode" placeholder="Kod" autocomplete="off" autocapitalize="characters" style="text-align:center;font-size:22px;letter-spacing:3px;margin-bottom:8px">
+  $('#app').innerHTML=`<div class="intro"><div><span class="pill">Update</span></div>
+    <div class="q" style="font-size:27px">Your goals in English are ready</div>
+    <div class="sm mut" style="margin:-14px 0 18px">35 goals in 8 categories. The list is encrypted: enter the code Claude gave you (the same one as last time). Your photos, weight entries and check-ins stay as they are.</div>
+    <input id="mgCode" placeholder="Code" autocomplete="off" autocapitalize="characters" style="text-align:center;font-size:22px;letter-spacing:3px;margin-bottom:8px">
     <div class="err" id="mgErr"></div>
-    <button class="btn" data-act="migrgo">Yangilash</button>
-    <button class="btn ghost" data-act="migrskip">Keyinroq</button></div>`;
+    <button class="btn" data-act="migrgo">Update</button>
+    <button class="btn ghost" data-act="migrskip">Later</button></div>`;
 }
 async function migrSubmit(){
-  const code=$('#mgCode').value; if(!code.trim()){ $('#mgErr').textContent='Kodni yoz'; return; }
-  $('#mgErr').textContent='Tekshirilmoqda…';
-  try{ const p=await decryptMigr(code); applyMigr(p); haptic('ok'); toast('Maqsadlar yangilandi ✓'); UI.tab='maqsad'; UI.filter='all'; $('#tabs').style.display=''; render(); }
-  catch(e){ haptic('err'); $('#mgErr').textContent='Kod noto\'g\'ri'; }
+  const code=$('#mgCode').value; if(!code.trim()){ $('#mgErr').textContent='Enter the code'; return; }
+  $('#mgErr').textContent='Checking…';
+  try{ const p=await decryptMigr(code); core().k=code.trim().toUpperCase(); applyMigr(p); haptic('ok'); toast('Goals updated ✓'); UI.tab='maqsad'; UI.filter='all'; $('#tabs').style.display=''; render(); }
+  catch(e){ haptic('err'); $('#mgErr').textContent='Wrong code'; }
 }
 
 /* ---------- intro question on every open ---------- */
-const INTRO_Q = "Agar o'tgan yili bor potensialingni ishlatganingda yillik maqsadlaringning qanchasiga erishgan bo'lar eding?";
+const INTRO_Q = "If you had used your full potential last year, what share of your yearly goals would you have reached?";
 function showIntro(){
   UI.intro=true;
   $('#tabs').style.display='none';
   const c=core(); const last=(c.answers||[]).slice(-1)[0];
   $('#app').innerHTML=`<div class="intro">
-    <div><span class="pill">Kirishdan oldin</span></div>
+    <div><span class="pill">Before you enter</span></div>
     <div class="q">${esc(INTRO_Q)}</div>
-    <div class="pct glass"><input id="inPct" inputmode="numeric" maxlength="3" placeholder="0" aria-label="Foiz" autocomplete="off"><span>%</span></div>
+    <div class="pct glass"><input id="inPct" inputmode="numeric" maxlength="3" placeholder="0" aria-label="Percent" autocomplete="off"><span>%</span></div>
     <div class="quick">${[50,70,80,90,100].map(v=>`<button class="chip" data-act="introq" data-v="${v}">${v}%</button>`).join('')}</div>
     <div class="err" id="inErr"></div>
-    <button class="btn" data-act="introgo">Ilovaga kirish</button>
-    ${last?`<div class="xs mut" style="text-align:center;margin-top:14px">Oxirgi javobing: ${last.v}% · ${prettyDate(last.d)}</div>`:''}
+    <button class="btn" data-act="introgo">Enter the app</button>
+    ${last?`<div class="xs mut" style="text-align:center;margin-top:14px">Your last answer: ${last.v}% · ${prettyDate(last.d)}</div>`:''}
   </div>`;
   const inp=$('#inPct');
   inp.addEventListener('input',()=>{ inp.value=inp.value.replace(/\D/g,'').slice(0,3); $('#inErr').textContent=''; });
@@ -831,13 +799,14 @@ function showIntro(){
 }
 function introSubmit(){
   const raw=$('#inPct').value.trim(); const v=parseInt(raw,10);
-  if(raw===''||isNaN(v)||v<0||v>100){ $('#inErr').textContent='0 dan 100 gacha son yoz'; haptic('err'); return; }
+  if(raw===''||isNaN(v)||v<0||v>100){ $('#inErr').textContent='Enter a number from 0 to 100'; haptic('err'); return; }
   const c=core(); c.answers=c.answers||[]; c.answers.push({d:today(),v,t:Date.now()});
   if(c.answers.length>500) c.answers=c.answers.slice(-500);
   Store.save('core'); haptic('ok');
   try{ document.activeElement&&document.activeElement.blur(); }catch(e){}
   UI.intro=false;
-  if(core().migr!==MIGR.v && !UI.migrSkip){ showMigr(); return; }
+  if(core().migr!==MIGR.v && core().k){ decryptMigr(core().k).then(p=>{ applyMigr(p); render(); }).catch(()=>{}); }
+  else if(core().migr!==MIGR.v && !UI.migrSkip){ showMigr(); return; }
   $('#tabs').style.display='';
   render();
   $('#app').classList.add('fade-in'); setTimeout(()=>$('#app').classList.remove('fade-in'),500);
@@ -855,16 +824,16 @@ async function boot(){
   if(me !== OWNER_ID){
     $('#tabs').style.display='none';
     document.body.style.paddingBottom='0';
-    $('#app').innerHTML=`<div class="card hero" style="margin-top:22vh;text-align:center;padding:28px 20px 70px"><div style="font-size:40px">🔒</div><div class="big" style="font-size:26px;margin-top:8px">Shaxsiy ilova</div><div class="sm" style="color:#ffb27a;margin-top:8px">Bu ilova faqat egasi uchun.</div></div>`;
+    $('#app').innerHTML=`<div class="card hero" style="margin-top:22vh;text-align:center;padding:28px 20px 70px"><div style="font-size:40px">🔒</div><div class="big" style="font-size:26px;margin-top:8px">Private app</div><div class="sm" style="color:#ffb27a;margin-top:8px">This app is for its owner only.</div></div>`;
     try{ if(inTG){ tg.BackButton.hide(); tg.SettingsButton.hide(); tg.ready(); } }catch(e){}
     return;
   }
-  $('#app').innerHTML='<div class="empty" style="padding-top:40vh">Yuklanmoqda…</div>';
+  $('#app').innerHTML='<div class="empty" style="padding-top:40vh">Loading…</div>';
   await Store.loadAll();
   if(!Store.docs.core){ core(); Store.save('core'); }
   // migrate: ensure fields
   const c=core(); c.books=c.books||[]; c.memo=c.memo||{yasin:0,mulk:0,asmo:0}; c.cps=c.cps||[]; c.answers=c.answers||[];
-  if(!c.booksV1){ const L=["Tasodifga aldanganlar — Nassim Taleb", "Muhim yillar (The Defining Decade) — Meg Jey","Defolt sistema", "Giperfokus — Kris Beyli", "Diqqat (Deep Work) — Kal Nyuport", "Orzu qilishni to'xtatib, ishingni qil (So Good They Can't Ignore You) — Kal Nyuport", "Peak Mind — Amishi Ja", "Chempionlar daholigi (The Genius of Athletes) — Noel Brik, Skott Duglas", "A World Without Email — Kal Nyuport", "Jedi yo'li (Путь джедая) — Maksim Dorofeyev", "Jedi texnikalari (Джедайские техники) — Maksim Dorofeyev", "Meta-e'tibor (Attention Span) — Gloriya Mark", "O'g'irlangan fokus (Stolen Focus) — Yoxann Xari", "Oqim (Flow) — Mixay Chiksentmixayi"]; L.forEach(t=>{ if(!c.books.some(b=>b.t===t)) c.books.push({id:uid(),t,done:''}); }); c.booksV1=1; Store.save('core'); }
+  if(!c.booksV1){  const L=["Fooled by Randomness — Nassim Taleb", "The Defining Decade — Meg Jay", "Default System", "Hyperfocus — Chris Bailey", "Deep Work — Cal Newport", "So Good They Can't Ignore You — Cal Newport", "Peak Mind — Amishi Jha", "The Genius of Athletes — Noel Brick, Scott Douglas", "A World Without Email — Cal Newport", "The Jedi Way (Путь джедая) — Maxim Dorofeev", "Jedi Techniques (Джедайские техники) — Maxim Dorofeev", "Attention Span — Gloria Mark", "Stolen Focus — Johann Hari", "Flow — Mihaly Csikszentmihalyi"]; L.forEach(t=>{ if(!c.books.some(b=>b.t===t)) c.books.push({id:uid(),t,done:''}); }); c.booksV1=1; Store.save('core'); }
   showIntro();
   try{ if(inTG) tg.ready(); }catch(e){}
   // refresh "today" when app resumes on a new day
