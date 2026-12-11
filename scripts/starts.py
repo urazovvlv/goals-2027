@@ -28,7 +28,28 @@ def call(method, **params):
         return json.loads(e.read() or b"{}")
 
 
+def lookup(uid):
+    r = call("getChat", chat_id=int(uid))
+    if not r.get("ok"):
+        print("getChat failed:", r.get("error_code"))
+        call("sendMessage", chat_id=OWNER, text=f"Could not look up ID {int(uid)}: Telegram returned no profile.")
+        return
+    c = r["result"]
+    rows = [("First name", c.get("first_name")), ("Last name", c.get("last_name")),
+            ("Username", "@" + c["username"] if c.get("username") else None), ("Bio", c.get("bio"))]
+    text = [f"🔎 <b>Profile for ID</b> <code>{int(uid)}</code>"]
+    text += [f"{k}: {html.escape(str(v))}" for k, v in rows if v]
+    if len(text) == 1:
+        text.append("No name, username or bio is visible.")
+    text.append(f'<a href="tg://user?id={int(uid)}">Open profile</a>')
+    call("sendMessage", chat_id=OWNER, text="\n".join(text), parse_mode="HTML")
+    print("lookup sent")
+
+
 def main():
+    if os.environ.get("LOOKUP_ID", "").strip():
+        lookup(os.environ["LOOKUP_ID"].strip())
+        return
     res = call("getUpdates", timeout=0, allowed_updates=["message"])
     if not res.get("ok"):
         print("getUpdates failed:", res.get("error_code"), res.get("description", "")[:80])
@@ -54,7 +75,7 @@ def main():
         name = " ".join(x for x in [user.get("first_name"), user.get("last_name")] if x) or "No name"
         when = dt.datetime.fromtimestamp(ts, TZ).strftime("%b %d, %H:%M")
         uname = f" (@{html.escape(user['username'])})" if user.get("username") else ""
-        lines.append(f"• {html.escape(name)}{uname} · ID <code>{user['id']}</code> · {when}")
+        lines.append(f"• <a href=\"tg://user?id={user['id']}\">{html.escape(name)}</a>{uname} · ID <code>{user['id']}</code> · {when}")
     lines.append("\nThey only see the locked screen; your goals stay private.")
     out = call("sendMessage", chat_id=OWNER, text="\n".join(lines), parse_mode="HTML")
     if not out.get("ok"):

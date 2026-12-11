@@ -4,6 +4,10 @@ on:
   schedule:
     - cron: "17 * * * *"   # every hour
   workflow_dispatch:
+    inputs:
+      lookup_id:
+        description: "Telegram user ID to look up (optional)"
+        default: ""
 
 jobs:
   check:
@@ -17,4 +21,5 @@ jobs:
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
+          LOOKUP_ID: ${{ github.event.inputs.lookup_id }}
         run: python scripts/starts.py
