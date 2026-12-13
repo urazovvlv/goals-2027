@@ -204,7 +204,7 @@ svg text{fill:var(--mut);font-size:10px}
 
 <script>
 'use strict';
-const BUILD = '2.1.0';
+const BUILD = '2.2.0';
 const OPEN = (()=>{ try{ return new URLSearchParams(location.search).get('open')||''; }catch(e){ return ''; } })();
 const OWNER_ID = 5020539876; // only this Telegram user can open the app
 const YEAR = 2027;
@@ -428,6 +428,7 @@ function renderTabs(){
   $('#tabs').innerHTML=TABS.map(([id,n])=>`<button data-tab="${id}" class="${UI.tab===id?'on':''}">${ICONS[id]}<span>${n}</span></button>`).join('');
 }
 function render(){
+  if(!UI.intro&&core().k&&core().vseed!==VSEED&&!UI.seeding) setTimeout(applyVisionSeed,0);
   if(OPEN==='vision'&&!UI.openedV&&!UI.intro){ UI.openedV=1; UI.tab='vision'; if(vis().length) setTimeout(openStory,350); }
   renderTabs();
   const st=yearStats();
@@ -897,6 +898,34 @@ function vImportJoy(){
   Store.save('core'); haptic('ok'); toast('Imported — open each one to set its condition and photo'); render();
 }
 
+
+/* ---------- vision seed (encrypted, applied once with the saved code) ---------- */
+const VSEED='vs1';
+async function decryptBlob(o, code){
+  const base=await crypto.subtle.importKey('raw', new TextEncoder().encode(code.trim().toUpperCase()), 'PBKDF2', false, ['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(o.s),iterations:200000,hash:'SHA-256'}, base, {name:'AES-GCM',length:256}, false, ['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(o.i)}, key, b64(o.c));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function applyVisionSeed(){
+  const c=core(); if(!c.k||c.vseed===VSEED||c.migr!==MIGR.v||UI.seeding) return;
+  UI.seeding=1;
+  try{
+    const r=await fetch(VSEED+'.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return;
+    const p=await decryptBlob(await r.json(), c.k);
+    (p.ren||[]).forEach(x=>{ const g=c.goals.find(g=>g.sec==='mukofot'&&new RegExp(x.k,'i').test(g.title)); if(g) g.title=x.t; });
+    p.items.forEach(it=>{
+      const re=new RegExp(it.m,'i');
+      let v=vis().find(v=>re.test(v.t)); if(!v){ v={id:uid(),created:today(),price:0,saved:0}; vis().push(v); }
+      const g = it.gk ? c.goals.find(g=>new RegExp(it.gk,'i').test(g.title)) : null;
+      Object.assign(v,{t:it.t,why:it.why,cat:it.cat,sec:it.sec,ctype:(it.ctype==='goal'&&!g)?'text':it.ctype,cg:g?g.id:'',ct:it.ct||(g?'':it.t),due:it.due||v.due||'',ar:it.ar});
+      if(it.img){ Store.docs['vi_'+v.id]={data:it.img}; Store.save('vi_'+v.id); }
+    });
+    c.vseed=VSEED; Store.save('core');
+    toast('Vision board: '+p.items.length+' dreams added ✨'); render();
+  }catch(e){ console.warn('vseed',e); }
+  finally{ UI.seeding=0; }
+}
 /* ---------- actions ---------- */
 function setStepper(k, v){ daySet(UI.date,d=>{ d[k]=Math.max(0,Math.round(v)||0); }); }
 document.addEventListener('input', e=>{
