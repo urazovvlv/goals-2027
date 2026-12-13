@@ -75,7 +75,7 @@ def build(kind: str, today: dt.date) -> str:
     return "\n".join(lines)
 
 
-def send(text: str) -> None:
+def send(text: str, kind: str = "evening") -> None:
     token = os.environ["BOT_TOKEN"].strip()
     chat_id = os.environ["CHAT_ID"].strip()
     payload = {
@@ -83,7 +83,8 @@ def send(text: str) -> None:
         "text": text,
         "parse_mode": "HTML",
         "disable_web_page_preview": True,
-        "reply_markup": {"inline_keyboard": [[{"text": "📱 Open the app", "web_app": {"url": APP_URL}}]]},
+        "reply_markup": {"inline_keyboard": [[{"text": "📱 Open the app", "web_app": {"url": APP_URL}}]]
+                         + ([[{"text": "✨ Daily vision", "web_app": {"url": APP_URL + "?open=vision"}}]] if kind == "morning" else [])},
     }
     req = urllib.request.Request(
         f"https://api.telegram.org/bot{token}/sendMessage",
@@ -104,4 +105,4 @@ if __name__ == "__main__":
     if os.environ.get("DRY_RUN"):
         print(text)
     else:
-        send(text)
+        send(text, kind)
