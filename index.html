@@ -204,7 +204,7 @@ svg text{fill:var(--mut);font-size:10px}
 
 <script>
 'use strict';
-const BUILD = '2.4.0';
+const BUILD = '2.5.0';
 const OPEN = (()=>{ try{ return new URLSearchParams(location.search).get('open')||''; }catch(e){ return ''; } })();
 const OWNER_ID = 5020539876; // only this Telegram user can open the app
 const YEAR = 2027;
@@ -905,7 +905,7 @@ function vImportJoy(){
 
 
 /* ---------- vision seed (encrypted, applied once with the saved code) ---------- */
-const VSEEDS=['vs1','vs2','vs3']; const VSEED=VSEEDS[VSEEDS.length-1];
+const VSEEDS=['vs1','vs2','vs3','vs4']; const VSEED=VSEEDS[VSEEDS.length-1];
 async function decryptBlob(o, code){
   const base=await crypto.subtle.importKey('raw', new TextEncoder().encode(code.trim().toUpperCase()), 'PBKDF2', false, ['deriveKey']);
   const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(o.s),iterations:200000,hash:'SHA-256'}, base, {name:'AES-GCM',length:256}, false, ['decrypt']);
