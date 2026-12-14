@@ -204,7 +204,7 @@ svg text{fill:var(--mut);font-size:10px}
 
 <script>
 'use strict';
-const BUILD = '2.3.0';
+const BUILD = '2.4.0';
 const OPEN = (()=>{ try{ return new URLSearchParams(location.search).get('open')||''; }catch(e){ return ''; } })();
 const OWNER_ID = 5020539876; // only this Telegram user can open the app
 const YEAR = 2027;
@@ -750,6 +750,11 @@ function vVision(st){
   if(!list.length) h+=`<div class="card empty">Nothing in this filter yet.</div>`;
   else { const cols=[[],[]], hgt=[0,0]; list.forEach(x=>{ const k=hgt[0]<=hgt[1]?0:1; cols[k].push(x); hgt[k]+=1/(x.v.ar||1)+.35; });
     h+=`<div class="vmas">${cols.map(c=>`<div>${c.map(x=>vTile(x.v,st)).join('')}</div>`).join('')}</div>`; }
+  h+=`<details class="card" style="margin-top:10px"><summary style="font-weight:600;cursor:pointer">🏆 Reward rules</summary><ol class="sm" style="margin:8px 0 0 18px;line-height:1.55;color:var(--mut)">
+    <li><b style="color:var(--tx)">Reward fund only.</b> 10–20% of income above the monthly plan. Never from the $5,000 savings, parents' support or charity.</li>
+    <li><b style="color:var(--tx)">Facts only.</b> Certificate, scale, bank, student list. «Almost» does not count.</li>
+    <li><b style="color:var(--tx)">Unlocked → buy within 30 days</b> if the fund allows. If not, it waits — never cancelled.</li>
+    <li><b style="color:var(--tx)">Result late → reward late.</b> Moved, not deleted.</li></ol></details>`;
   h+=`<button class="btn ghost" style="margin-top:6px" data-act="vnew">+ Add a dream</button>
     <div class="xs mut" style="text-align:center;margin-top:10px">Telegram cloud space used: ${cloudUse()}% · photos take most of it</div>`;
   return h;
@@ -900,7 +905,7 @@ function vImportJoy(){
 
 
 /* ---------- vision seed (encrypted, applied once with the saved code) ---------- */
-const VSEEDS=['vs1','vs2']; const VSEED=VSEEDS[VSEEDS.length-1];
+const VSEEDS=['vs1','vs2','vs3']; const VSEED=VSEEDS[VSEEDS.length-1];
 async function decryptBlob(o, code){
   const base=await crypto.subtle.importKey('raw', new TextEncoder().encode(code.trim().toUpperCase()), 'PBKDF2', false, ['deriveKey']);
   const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(o.s),iterations:200000,hash:'SHA-256'}, base, {name:'AES-GCM',length:256}, false, ['decrypt']);
@@ -919,7 +924,9 @@ async function applyVisionSeed(){
       const re=new RegExp(it.m,'i');
       let v=vis().find(v=>re.test(v.t)); if(!v){ v={id:uid(),created:today(),price:0,saved:0}; vis().push(v); }
       const g = it.gk ? c.goals.find(g=>new RegExp(it.gk,'i').test(g.title)) : null;
-      Object.assign(v,{t:it.t,why:it.why,cat:it.cat,sec:it.sec,ctype:(it.ctype==='goal'&&!g)?'text':it.ctype,cg:g?g.id:'',ct:it.ct||(g?'':it.t),due:it.due||v.due||'',ar:it.ar});
+      const patch={}; ['t','why','cat','sec','due','ar'].forEach(k=>{ if(it[k]!==undefined&&it[k]!=='') patch[k]=it[k]; });
+      if(it.ctype){ patch.ctype=(it.ctype==='goal'&&!g)?'text':it.ctype; patch.cg=g?g.id:''; patch.ct=it.ct||(g?'':(it.gk?'Goal: '+it.gk:'')); }
+      Object.assign(v,patch);
       if(it.img){ Store.docs['vi_'+v.id]={data:it.img}; Store.save('vi_'+v.id); }
     });
     added+=p.items.length; c.vseed=sid; Store.save('core');
